@@ -79,6 +79,9 @@ func phase4() error {
 			fmt.Fprintln(sseFile, sc.Text())
 			fmt.Println(sc.Text())
 		}
+		if err := sc.Err(); err != nil {
+			return fmt.Errorf("HTTP %d from OpenRouter (reading error body: %w)", resp.StatusCode, err)
+		}
 		return fmt.Errorf("HTTP %d from OpenRouter", resp.StatusCode)
 	}
 

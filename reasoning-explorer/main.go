@@ -16,7 +16,7 @@ var phases = map[string]func() error{
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: go run . <phase1|phase2|phase3|phase4|phase5>")
+		fmt.Fprintln(os.Stderr, "usage: go run . <phase1|phase2|phase3|phase4|phase5|phase6>")
 		os.Exit(2)
 	}
 	run, ok := phases[os.Args[1]]
