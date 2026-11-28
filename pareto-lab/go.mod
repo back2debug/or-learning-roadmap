@@ -1,6 +1,6 @@
 module pareto-lab
 
-go 1.26
+go 1.26.0
 
 require github.com/OpenRouterTeam/go-sdk v0.7.34
 
