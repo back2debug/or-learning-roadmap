@@ -45,16 +45,28 @@ Token accounting: `completion_tokens` **includes** reasoning
 **reasoning tokens are billed at the output rate**. 
 
 ### Phase 3 — The `reasoning` request parameter
-Matrix over `{"effort": "low"|"high"}`, `{"max_tokens": 512}`,
-`{"exclude": true}`, and no param, on R1:
+Matrix over `{"effort": "low"|"medium"|"high"}`, `{"max_tokens": 512}`,
+`{"exclude": true}`, and no param, on R1. Reasoning length varies a lot from
+run to run, so one sample per config is misleading. Each config runs
+**N=10 times**, **pinned to one provider** (`provider.order` +
+`allow_fallbacks: false`; different upstreams count tokens differently), with
+a top-level `max_tokens: 4096` so effort has something to scale. The output
+reports mean, spread and range per config, plus how often a low-effort run
+out-reasons a high-effort one.
+Overrides: `PHASE3_N`, `PHASE3_PROVIDER`, `PHASE3_MAX_TOKENS`.
 
-- `effort` is a **ceiling, not a target** for budget-style providers. R1 has no
-  native effort dial; low/high results were dominated by sampling variance
-  (low actually reasoned 10× *more* than high in one sample).
-- `max_tokens: 512` **was enforced**: reasoning stopped at 514 tokens, and
-  `finish_reason` stayed `"stop"` (reasoning truncation ≠ `"length"`).
-- `exclude: true` hid the reasoning text **but still billed 731 reasoning
-  tokens** — it's a display option, not a cost option.
+What it showed (StreamLake and DeepInfra):
+
+- **`effort` is ignored for R1.** Low beats high about half the time, and all
+  settings land within noise of sending no reasoning param at all.
+- **The `max_tokens: 512` budget is not enforced** on either provider.
+- **`exclude: true` hides the reasoning text but still bills it.** It's a
+  display option, not a cost option.
+- **DeepInfra under-reports the reasoning share of `completion_tokens`.** Some
+  reasoning tokens get counted as answer tokens. The total (what you're billed
+  on) looks right; only the breakdown is off. Compare reasoning counts within
+  a single provider.
+- `finish_reason` stays `"stop"` throughout.
 
 ### Phase 4 — Streaming (hand-parsed SSE)
 `"stream": true`, parsed with `bufio.Scanner`. The wire format:
@@ -65,13 +77,16 @@ Matrix over `{"effort": "low"|"high"}`, `{"max_tokens": 512}`,
 
 ### Phase 5 — Cross-provider comparison (`effort: "medium"`, same prompt)
 
-| model | reasoning visibility | `reasoning_details` shape | reason/compl tokens |
-|---|---|---|---|
-| deepseek/deepseek-r1-0528 | raw text | `reasoning.text`, `format=unknown` | 446/533 |
-| anthropic/claude-haiku-4.5 | raw text | `reasoning.text`, `format=anthropic-claude-v1`, **signed** | 35/94 |
-| openai/gpt-5-mini | **encrypted only** | `reasoning.encrypted`, `format=openai-responses-v1`, base64 blob | 128/139 |
-| google/gemini-2.5-flash | raw text | `reasoning.text`, `format=google-gemini-v1` | 283/286 |
-| qwen/qwen3-235b-thinking | raw text | `reasoning.text`, `format=unknown` | 439/446 |
+| model | reasoning visibility | `reasoning_details` shape |
+|---|---|---|
+| deepseek/deepseek-r1-0528 | raw text | `reasoning.text`, `format=unknown` |
+| anthropic/claude-haiku-4.5 | raw text | `reasoning.text`, `format=anthropic-claude-v1`, **signed** |
+| openai/gpt-5-mini | **encrypted** (a readable summary appears in some runs) | `reasoning.encrypted`, `format=openai-responses-v1`, base64 blob |
+| google/gemini-2.5-flash | raw text | `reasoning.text`, `format=google-gemini-v1` |
+| qwen/qwen3-235b-thinking | raw text | `reasoning.text`, `format=unknown` |
+
+Token counts vary a lot between runs (R1 and Qwen consistently reason the
+longest). Run it and check `logs/` for your own numbers.
 
 ### Phase 6 (stretch) — Multi-turn tool calling with thinking blocks
 `anthropic/claude-haiku-4.5` + a local `lookup_number` tool. Turn 1 returns

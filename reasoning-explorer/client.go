@@ -30,6 +30,8 @@ type sendResult struct {
 // sendChat is the single funnel for all non-streaming phases. It guarantees:
 //  1. the request JSON is printed and saved to logs/ BEFORE sending
 //  2. the raw response body is saved and printed BEFORE any parsing
+var verbose = true
+
 func sendChat(phase string, req ChatRequest) (*sendResult, error) {
 	body, err := json.MarshalIndent(req, "", "  ")
 	if err != nil {
@@ -39,7 +41,9 @@ func sendChat(phase string, req ChatRequest) (*sendResult, error) {
 	stamp := time.Now().Format("2006-01-02T15-04-05")
 	base := fmt.Sprintf("%s_%s_%s", stamp, phase, sanitize(req.Model))
 
-	fmt.Printf("\n=== REQUEST (%s -> %s) ===\n%s\n", phase, req.Model, body)
+	if verbose {
+		fmt.Printf("\n=== REQUEST (%s -> %s) ===\n%s\n", phase, req.Model, body)
+	}
 	logFile(base+"_request.json", body)
 
 	httpReq, err := http.NewRequest("POST", endpoint, bytes.NewReader(body))
@@ -64,7 +68,9 @@ func sendChat(phase string, req ChatRequest) (*sendResult, error) {
 	// Log raw before parsing — even error bodies get saved.
 	pretty := prettyJSON(rawBody)
 	logFile(base+"_response.json", pretty)
-	fmt.Printf("\n=== RAW RESPONSE (HTTP %d, %.2fs) ===\n%s\n", resp.StatusCode, latency.Seconds(), pretty)
+	if verbose {
+		fmt.Printf("\n=== RAW RESPONSE (HTTP %d, %.2fs) ===\n%s\n", resp.StatusCode, latency.Seconds(), pretty)
+	}
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("HTTP %d from OpenRouter (body above)", resp.StatusCode)
@@ -109,7 +115,9 @@ func logFile(name string, data []byte) {
 		fmt.Fprintf(os.Stderr, "warn: write %s: %v\n", path, err)
 		return
 	}
-	fmt.Printf("  [logged -> %s]\n", path)
+	if verbose {
+		fmt.Printf("  [logged -> %s]\n", path)
+	}
 }
 
 // prettyJSON indents raw JSON; if that fails (non-JSON body), returns it as-is.

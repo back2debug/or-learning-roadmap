@@ -136,7 +136,7 @@ func phase4() error {
 		for _, c := range chunk.Choices {
 			d := c.Delta
 			if d.Role != "" && d.Content == "" && d.Reasoning == "" {
-				fmt.Printf("#%03d  ROLE      %q (first chunk announces the role)\n", chunkNum, d.Role)
+				fmt.Printf("#%03d  ROLE      %q (chunk with no text)\n", chunkNum, d.Role)
 			}
 			if d.Reasoning != "" {
 				reasoningChunks++

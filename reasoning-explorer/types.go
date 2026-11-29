@@ -5,13 +5,16 @@ import "encoding/json"
 // ---------- Request ----------
 
 type ChatRequest struct {
-	Model     string           `json:"model"`
-	Messages  []Message        `json:"messages"`
-	Stream    bool             `json:"stream,omitempty"`
+	Model    string    `json:"model"`
+	Messages []Message `json:"messages"`
+	Stream   bool      `json:"stream,omitempty"`
+	// Overall output cap (reasoning + answer). For budget-style providers,
+	// reasoning.effort is converted into a fraction of this number.
+	MaxTokens int              `json:"max_tokens,omitempty"`
+	Provider  *ProviderPrefs   `json:"provider,omitempty"`
 	Reasoning *ReasoningConfig `json:"reasoning,omitempty"`
 	Tools     []Tool           `json:"tools,omitempty"`
-	// Ask OpenRouter to include cost/usage accounting in the response.
-	Usage *UsageRequest `json:"usage,omitempty"`
+	Usage     *UsageRequest    `json:"usage,omitempty"`
 }
 
 type Tool struct {
@@ -35,15 +38,15 @@ type ToolCallFunction struct {
 	Name      string `json:"name"`
 	Arguments string `json:"arguments"` // JSON-encoded string, not an object
 }
-
-// ReasoningConfig is OpenRouter's unified reasoning parameter. Set at most
-// one of Effort or MaxTokens; Exclude runs reasoning but strips it from the
-// response. Pointers so that "not set" is distinguishable from zero values.
 type ReasoningConfig struct {
 	Effort    string `json:"effort,omitempty"`     // "xhigh"|"high"|"medium"|"low"|"minimal"|"none"
 	MaxTokens int    `json:"max_tokens,omitempty"` // budget-style (Anthropic/Gemini)
 	Exclude   *bool  `json:"exclude,omitempty"`
 	Enabled   *bool  `json:"enabled,omitempty"`
+}
+type ProviderPrefs struct {
+	Order          []string `json:"order,omitempty"`
+	AllowFallbacks *bool    `json:"allow_fallbacks,omitempty"`
 }
 
 type UsageRequest struct {
